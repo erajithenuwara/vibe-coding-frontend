@@ -25,5 +25,7 @@ export default function App() {
     <Route path="/register" element={<Register />} />
     <Route path="/admin/orders" element={<RequireAdmin><AdminOrders /></RequireAdmin>} />
     <Route path="*" element={<NotFound />} />
+        <Route path="/new" element={<NotFound />} />
+<Route path="/new2" element={<NotFound />} />
   </Routes></main><footer>© {new Date().getFullYear()} CeylonCart · Made in Sri Lanka</footer></div>
 }
