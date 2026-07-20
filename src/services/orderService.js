@@ -11,6 +11,10 @@ export async function getOrderById(id) {
   try { return unwrap(await apiClient.get(`/orders/${id}`)) }
   catch (error) { throw new Error(message(error, 'Could not load the order.'), { cause: error }) }
 }
+export async function getOrders() {
+  try { return unwrap(await apiClient.get('/orders')) }
+  catch (error) { throw new Error(message(error, 'Could not load orders.'), { cause: error }) }
+}
 export async function processPayment(id, paymentData) {
   try { return unwrap(await apiClient.post(`/orders/${id}/payment`, paymentData)) }
   catch (error) { throw new Error(message(error, 'Payment was declined. Please retry.'), { cause: error }) }
