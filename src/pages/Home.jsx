@@ -1,80 +1,13 @@
-import { useCallback, useEffect, useState } from 'react'
-import { Link, useLocation, useNavigate } from 'react-router-dom'
-import OrderList from '../components/OrderList'
-import ConfirmDelete from '../components/ConfirmDelete'
-import { deleteOrder, getOrders } from '../services/orderService'
-import '../styles/Order.css'
+import { useEffect, useState } from 'react'
+import ProductList from '../components/ProductList'
+import LoadingSpinner from '../components/LoadingSpinner'
+import Message from '../components/Message'
+import EmptyState from '../components/EmptyState'
+import { getProducts } from '../services/productService'
+import '../styles/Product.css'
 
-function Home() {
-  const location = useLocation()
-  const navigate = useNavigate()
-  const [orders, setOrders] = useState([])
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState('')
-  const [message, setMessage] = useState(() => location.state?.message || '')
-  const [selectedOrder, setSelectedOrder] = useState(null)
-  const [isDeleting, setIsDeleting] = useState(false)
-
-  const loadOrders = useCallback(async () => {
-    try {
-      setLoading(true)
-      setError('')
-      const response = await getOrders()
-      setOrders(Array.isArray(response.data) ? response.data : [])
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setLoading(false)
-    }
-  }, [])
-
-  useEffect(() => {
-    let active = true
-    getOrders()
-      .then((response) => {
-        if (active) setOrders(Array.isArray(response.data) ? response.data : [])
-      })
-      .catch((err) => {
-        if (active) setError(err.message)
-      })
-      .finally(() => {
-        if (active) setLoading(false)
-      })
-    return () => { active = false }
-  }, [])
-  useEffect(() => {
-    if (location.state?.message) {
-      navigate(location.pathname, { replace: true, state: {} })
-    }
-  }, [location.pathname, location.state, navigate])
-
-  const handleDelete = async () => {
-    try {
-      setIsDeleting(true)
-      setError('')
-      const response = await deleteOrder(selectedOrder._id)
-      setMessage(response.message || 'Order deleted successfully.')
-      setSelectedOrder(null)
-      await loadOrders()
-    } catch (err) {
-      setError(err.message)
-    } finally {
-      setIsDeleting(false)
-    }
-  }
-
-  return (
-    <>
-      <section className="page-heading">
-        <div><p className="eyebrow">Dashboard</p><h1>Orders</h1><p>View and manage all customer orders in one place.</p></div>
-        <Link className="button button--primary heading-add" to="/orders/add">+ Add order</Link>
-      </section>
-      {message && <div className="alert alert--success" role="status"><span>✓</span>{message}<button type="button" onClick={() => setMessage('')} aria-label="Dismiss">×</button></div>}
-      {error && <div className="alert alert--error" role="alert"><span>!</span>{error}<button type="button" onClick={() => setError('')} aria-label="Dismiss">×</button></div>}
-      {loading ? <div className="loading"><span className="spinner" /><p>Loading orders…</p></div> : <OrderList orders={orders} onDelete={setSelectedOrder} />}
-      <ConfirmDelete order={selectedOrder} isDeleting={isDeleting} onConfirm={handleDelete} onCancel={() => setSelectedOrder(null)} />
-    </>
-  )
+export default function Home() {
+  const [products, setProducts] = useState([]), [loading, setLoading] = useState(true), [error, setError] = useState('')
+  useEffect(() => { let active = true; (async () => { try { const data = await getProducts(); if (active) setProducts(Array.isArray(data) ? data : data?.products || []) } catch (e) { if (active) setError(e.message) } finally { if (active) setLoading(false) } })(); return () => { active = false } }, [])
+  return <><section className="hero"><div><p className="eyebrow">Thoughtfully made in Sri Lanka</p><h1>Bring a little piece of Ceylon home.</h1><p>Discover authentic tea, spices, crafts and apparel from local makers across the island.</p><a className="button" href="#products">Explore products</a></div><div className="hero-mark" aria-hidden="true">සිලෝන්</div></section><section id="products" className="catalogue"><div className="section-heading"><div><p className="eyebrow">The local collection</p><h2>Made here. Loved everywhere.</h2></div><p>Every purchase supports Sri Lankan makers.</p></div>{loading ? <LoadingSpinner label="Gathering local favourites…" /> : error ? <Message type="error">{error}</Message> : products.length ? <ProductList products={products} /> : <EmptyState title="No products yet" message="Please check back soon for new local finds." />}</section></>
 }
-
-export default Home

@@ -1,17 +1,17 @@
-import orderApi from '../api/orderApi'
+import apiClient from '../api/apiClient'
 
-const request = async (config) => {
-  try {
-    const response = await orderApi(config)
-    return response.data
-  } catch (error) {
-    const message = error.response?.data?.message || error.message || 'Something went wrong'
-    throw new Error(message, { cause: error })
-  }
+const message = (error, fallback) => error.response?.data?.message || error.message || fallback
+const unwrap = (response) => response.data?.data ?? response.data
+
+export async function createOrder(data) {
+  try { return unwrap(await apiClient.post('/orders', data)) }
+  catch (error) { throw new Error(message(error, 'Could not create the order.'), { cause: error }) }
 }
-
-export const getOrders = async () => request({ method: 'get', url: '/orders' })
-export const getOrderById = async (id) => request({ method: 'get', url: `/orders/${id}` })
-export const createOrder = async (data) => request({ method: 'post', url: '/orders', data })
-export const updateOrder = async (id, data) => request({ method: 'put', url: `/orders/${id}`, data })
-export const deleteOrder = async (id) => request({ method: 'delete', url: `/orders/${id}` })
+export async function getOrderById(id) {
+  try { return unwrap(await apiClient.get(`/orders/${id}`)) }
+  catch (error) { throw new Error(message(error, 'Could not load the order.'), { cause: error }) }
+}
+export async function processPayment(id, paymentData) {
+  try { return unwrap(await apiClient.post(`/orders/${id}/payment`, paymentData)) }
+  catch (error) { throw new Error(message(error, 'Payment was declined. Please retry.'), { cause: error }) }
+}

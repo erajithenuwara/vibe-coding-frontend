@@ -1,0 +1,15 @@
+import { useEffect, useState } from 'react'
+import { useNavigate, useParams } from 'react-router-dom'
+import useCart from '../context/useCart'
+import { getOrderById, processPayment } from '../services/orderService'
+import PaymentForm from '../components/PaymentForm'
+import LoadingSpinner from '../components/LoadingSpinner'
+import Message from '../components/Message'
+import { formatCurrency, orderCustomer, orderTotal } from '../utils/formatters'
+import '../styles/Form.css'
+const initial={cardholderName:'',cardNumber:'',expiryDate:'',cvv:''}
+export default function Payment(){const{orderId}=useParams(),navigate=useNavigate(),{clearCart}=useCart();const[order,setOrder]=useState(null),[loading,setLoading]=useState(true),[loadError,setLoadError]=useState(''),[values,setValues]=useState(initial),[errors,setErrors]=useState({}),[paymentError,setPaymentError]=useState(''),[submitting,setSubmitting]=useState(false)
+  useEffect(()=>{let active=true;(async()=>{try{const data=await getOrderById(orderId);if(active)setOrder(data?.order??data)}catch(e){if(active)setLoadError(e.message)}finally{if(active)setLoading(false)}})();return()=>{active=false}},[orderId])
+  const validate=()=>{const e={},number=values.cardNumber.replace(/\s/g,'');if(!values.cardholderName.trim())e.cardholderName='Cardholder name is required.';if(!/^\d{13,19}$/.test(number))e.cardNumber='Enter 13 to 19 digits.';if(!/^(0[1-9]|1[0-2])\/\d{2}$/.test(values.expiryDate))e.expiryDate='Use MM/YY format.';if(!/^\d{3,4}$/.test(values.cvv))e.cvv='Enter 3 or 4 digits.';return e}
+  const submit=async(ev)=>{ev.preventDefault();const e=validate();setErrors(e);if(Object.keys(e).length)return;setSubmitting(true);setPaymentError('');try{await processPayment(orderId,{...values,cardNumber:values.cardNumber.replace(/\s/g,'')});clearCart();navigate(`/orders/${orderId}/confirmation`)}catch(err){setPaymentError(err.message)}finally{setSubmitting(false)}}
+  if(loading)return <LoadingSpinner label="Loading payment…"/>;if(loadError)return <Message type="error">{loadError}</Message>;const customer=orderCustomer(order);return <section><div className="page-title"><p className="eyebrow">Final step</p><h1>Complete payment</h1></div>{paymentError&&<Message type="error">{paymentError}</Message>}<div className="checkout-layout"><PaymentForm values={values} errors={errors} onChange={e=>setValues({...values,[e.target.name]:e.target.value})} onSubmit={submit} submitting={submitting} failed={Boolean(paymentError)}/><aside className="summary"><h2>Order</h2><div className="summary-row"><span>Order ID</span><strong className="break">{orderId}</strong></div><div className="summary-row"><span>Customer</span><strong>{customer.name}</strong></div>{order?.items?.map((item,i)=><div className="summary-row" key={item.productId?._id??item.productId??i}><span>{item.product?.name??item.productId?.name??item.name??'Product'} × {item.quantity}</span></div>)}<div className="summary-row total"><span>Total</span><strong>{formatCurrency(orderTotal(order))}</strong></div><p>Payment: {order?.paymentStatus??'PENDING'}</p></aside></div></section>}
